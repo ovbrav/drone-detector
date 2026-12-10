@@ -6,9 +6,13 @@ dataset of everyday scenes. None of them contain a drone, but many contain
 things in the sky that look like one. Any box the model draws on them is a
 false alarm.
 
-    python -m dronedet.negatives          # ~250 MB of labels + ~1,000 photos
+    python -m dronedet.negatives          # ~250 MB of labels + ~1,000 photos (test set)
 
-Used only for testing, never for training.
+    # A separate, non-overlapping set to TRAIN on as "background" images:
+    python -m dronedet.negatives --out data/negatives_train --per-category 700 \
+        --seed 1 --exclude-manifest data/negatives/manifest.csv
+
+The test set (data/negatives) is never used for training.
 """
 
 from __future__ import annotations
@@ -29,13 +33,18 @@ CATEGORIES = {16: "bird", 5: "airplane", 38: "kite"}
 REDISTRIBUTABLE = {4: "CC BY 2.0", 5: "CC BY-SA 2.0", 7: "No known copyright", 8: "US Government work"}
 
 
-def select(annotation_files: dict[str, dict], per_category: int = 350, seed: int = 0) -> list[dict]:
+def select(
+    annotation_files: dict[str, dict], per_category: int = 350, seed: int = 0, exclude: set[str] | None = None
+) -> list[dict]:
     """Pick up to per_category images for each sky category.
 
     annotation_files maps a COCO split name (e.g. "val2017") to its parsed
     instances JSON. Each image is assigned to one category (the first of
     bird, airplane, kite it contains), so no image is counted twice.
+    Files named in exclude are skipped (used to keep the training negatives
+    apart from the test negatives).
     """
+    exclude = exclude or set()
     by_cat: dict[str, list[dict]] = {name: [] for name in CATEGORIES.values()}
     seen = set()
     for split, ann in sorted(annotation_files.items()):
@@ -46,7 +55,7 @@ def select(annotation_files: dict[str, dict], per_category: int = 350, seed: int
                 cats_per_image.setdefault(a["image_id"], set()).add(a["category_id"])
         for image_id, cats in sorted(cats_per_image.items()):
             img = images[image_id]
-            if img["file_name"] in seen:
+            if img["file_name"] in seen or img["file_name"] in exclude:
                 continue
             seen.add(img["file_name"])
             category = CATEGORIES[next(c for c in CATEGORIES if c in cats)]
@@ -76,14 +85,23 @@ def _download(url: str, dest: Path) -> Path:
     return dest
 
 
-def build(out: Path = Path("data/negatives"), per_category: int = 350, seed: int = 0) -> dict:
+def build(
+    out: Path = Path("data/negatives"),
+    per_category: int = 350,
+    seed: int = 0,
+    exclude_manifest: Path | None = None,
+) -> dict:
     zpath = _download(ANNOTATIONS_URL, out / "_coco" / "annotations_trainval2017.zip")
     annotations = {}
     with zipfile.ZipFile(zpath) as zf:
         for split in ("train2017", "val2017"):
             with zf.open(f"annotations/instances_{split}.json") as f:
                 annotations[split] = json.load(f)
-    picked = select(annotations, per_category, seed)
+    exclude = set()
+    if exclude_manifest:
+        with open(exclude_manifest, newline="") as f:
+            exclude = {r["file"] for r in csv.DictReader(f)}
+    picked = select(annotations, per_category, seed, exclude)
     (out / "images").mkdir(parents=True, exist_ok=True)
     (out / "labels").mkdir(parents=True, exist_ok=True)
     for i, row in enumerate(picked, 1):
@@ -111,8 +129,14 @@ def main(argv=None) -> None:
     ap.add_argument("--out", type=Path, default=Path("data/negatives"))
     ap.add_argument("--per-category", type=int, default=350)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument(
+        "--exclude-manifest",
+        type=Path,
+        default=None,
+        help="skip every photo listed in this manifest.csv (keeps a training set apart from the test set)",
+    )
     args = ap.parse_args(argv)
-    build(args.out, args.per_category, args.seed)
+    build(args.out, args.per_category, args.seed, args.exclude_manifest)
 
 
 if __name__ == "__main__":

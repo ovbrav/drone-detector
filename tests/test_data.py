@@ -57,3 +57,17 @@ def test_unpack_flattens_zip_batches(raw_dataset, tmp_path):
     counts = unpack(zips, dest)
     assert counts[("train", "images")] == 30 and counts[("test", "labels")] == 10
     assert len(list_pairs(dest / "train")) == 30
+
+
+def test_split_adds_background_images(raw_dataset, tmp_path):
+    from tests.conftest import write_split
+
+    negs = tmp_path / "negs"
+    write_split(negs.parent / "negs_root", "x", 10, seed=9, empty_every=1)  # all empty
+    negs = negs.parent / "negs_root" / "x"
+    info = make_split(raw_dataset, tmp_path / "s", n_train=10, n_val=5, negatives=negs, neg_val_share=0.2)
+    assert (info["background_train"], info["background_val"]) == (8, 2)
+    assert (info["train"], info["val"], info["test"]) == (18, 7, 10)
+    neg_names = {p.name for p in (negs / "images").iterdir()}
+    test_names = {p.name for p in (tmp_path / "s" / "test" / "images").iterdir()}
+    assert not neg_names & test_names

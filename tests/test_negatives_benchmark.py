@@ -92,3 +92,11 @@ def test_benchmark_runs_on_cpu(raw_dataset, tmp_path, monkeypatch):
     assert (tmp_path / "res" / "speed.md").exists()
     for f in r["formats"]:
         assert "error" in f or f["inference_ms"] > 0
+
+
+def test_select_excludes_test_photos():
+    ann = _coco([(i, 4) for i in range(1, 7)], [(i, 16) for i in range(1, 7)])
+    test = select({"val2017": ann}, per_category=3, seed=0)
+    train = select({"val2017": ann}, per_category=10, seed=1, exclude={r["file"] for r in test})
+    assert len(train) == 3
+    assert not {r["file"] for r in train} & {r["file"] for r in test}

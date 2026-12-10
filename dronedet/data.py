@@ -88,12 +88,18 @@ def make_split(
     n_val: int = 2000,
     n_test: int | None = None,
     seed: int = 0,
+    negatives: Path | None = None,
+    neg_val_share: float = 0.1,
 ) -> dict:
     """Build out/{train,val,test} as symlinks into raw/ and write out/data.yaml.
 
     train and val are disjoint random samples of raw/train.
     test is raw/test (all of it, or a random n_test sample).
     The same seed always gives the same split.
+
+    negatives: an optional folder of drone-free images (images/ + empty
+    labels/). They are added to train and val as "background" images, which
+    teaches the model what is NOT a drone. neg_val_share of them go to val.
     """
     pool = list_pairs(raw / "train")
     rng = random.Random(seed)
@@ -106,6 +112,14 @@ def make_split(
     if n_test is not None and n_test < len(test):
         test = random.Random(seed).sample(test, n_test)
 
+    neg_train, neg_val = [], []
+    if negatives is not None:
+        negs = list_pairs(negatives)
+        random.Random(seed).shuffle(negs)
+        k = round(len(negs) * neg_val_share)
+        neg_val, neg_train = negs[:k], negs[k:]
+        train, val = train + neg_train, val + neg_val
+
     if out.exists():
         shutil.rmtree(out)
     for name, pairs in (("train", train), ("val", val), ("test", test)):
@@ -117,7 +131,14 @@ def make_split(
     yaml_path.write_text(
         f"path: {out.resolve()}\ntrain: train/images\nval: val/images\ntest: test/images\nnames:\n  0: drone\n"
     )
-    return {"train": len(train), "val": len(val), "test": len(test), "yaml": str(yaml_path)}
+    return {
+        "train": len(train),
+        "val": len(val),
+        "test": len(test),
+        "background_train": len(neg_train),
+        "background_val": len(neg_val),
+        "yaml": str(yaml_path),
+    }
 
 
 def main(argv=None) -> None:
@@ -132,12 +153,13 @@ def main(argv=None) -> None:
     s.add_argument("--val", type=int, default=2000)
     s.add_argument("--test", type=int, default=None, help="default: the whole test split")
     s.add_argument("--seed", type=int, default=0)
+    s.add_argument("--negatives", type=Path, default=None, help="drone-free images to add as backgrounds")
     args = ap.parse_args(argv)
 
     if args.cmd == "download":
         print(f"downloaded to {download(args.dest)}")
     else:
-        print(make_split(args.raw, args.out, args.train, args.val, args.test, args.seed))
+        print(make_split(args.raw, args.out, args.train, args.val, args.test, args.seed, args.negatives))
 
 
 if __name__ == "__main__":
