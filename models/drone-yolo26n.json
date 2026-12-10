@@ -1,0 +1,14 @@
+{
+  "base_model": "yolo26n.pt",
+  "data": "data/subset/data.yaml",
+  "epochs_requested": 30,
+  "imgsz": 640,
+  "batch": 32,
+  "device": "mps",
+  "fraction": 1.0,
+  "seed": 0,
+  "train_minutes": 161.3,
+  "run_dir": "runs/detect/runs/drone",
+  "note": "process interrupted during epoch 12 and resumed from last.pt with Ultralytics resume=True",
+  "resumed_from_epoch": 12
+}
