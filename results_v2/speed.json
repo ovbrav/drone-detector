@@ -1,0 +1,68 @@
+{
+  "machine": "Apple M5 Max",
+  "imgsz": 640,
+  "timed_images": 200,
+  "accuracy_images": 1000,
+  "formats": [
+    {
+      "name": "PyTorch",
+      "device": "cpu",
+      "inference_ms": 19.17,
+      "end_to_end_ms": 19.58,
+      "mAP50": 0.9326,
+      "precision": 0.9277,
+      "recall": 0.8802,
+      "small_recall": 0.8365,
+      "size_mb": 5.5,
+      "file": "models/drone-yolo26n-v2.pt"
+    },
+    {
+      "name": "PyTorch",
+      "device": "mps",
+      "inference_ms": 2.58,
+      "end_to_end_ms": 5.53,
+      "mAP50": 0.9326,
+      "precision": 0.9277,
+      "recall": 0.8802,
+      "small_recall": 0.8365,
+      "size_mb": 5.5,
+      "file": "models/drone-yolo26n-v2.pt"
+    },
+    {
+      "name": "ONNX",
+      "device": "cpu",
+      "inference_ms": 9.48,
+      "end_to_end_ms": 12.99,
+      "mAP50": 0.9266,
+      "precision": 0.9277,
+      "recall": 0.8802,
+      "small_recall": 0.8365,
+      "size_mb": 9.9,
+      "file": "models/drone-yolo26n-v2.onnx"
+    },
+    {
+      "name": "Core ML FP16",
+      "device": "Apple Neural Engine/GPU (Core ML picks)",
+      "inference_ms": 4.34,
+      "end_to_end_ms": 4.71,
+      "mAP50": 0.9258,
+      "precision": 0.9268,
+      "recall": 0.8802,
+      "small_recall": 0.8365,
+      "size_mb": 5.0,
+      "file": "models/drone-yolo26n-v2-fp16.mlpackage"
+    },
+    {
+      "name": "Core ML INT8",
+      "device": "Apple Neural Engine/GPU (Core ML picks)",
+      "inference_ms": 4.13,
+      "end_to_end_ms": 4.51,
+      "mAP50": 0.9247,
+      "precision": 0.9275,
+      "recall": 0.8773,
+      "small_recall": 0.8365,
+      "size_mb": 2.7,
+      "file": "models/drone-yolo26n-v2-int8.mlpackage"
+    }
+  ]
+}

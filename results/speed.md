@@ -4,8 +4,8 @@ Measured on Apple M5 Max. Speed is the median over 200 held-out test images at 6
 
 | Format | Runs on | Size (MB) | Inference (ms) | End to end (ms) | FPS | mAP50 | Recall | Small-drone recall |
 |---|---|---|---|---|---|---|---|---|
-| PyTorch | cpu | 5.5 | 19.9 | 20.3 | 49 | 95.2% | 92.6% | 84.9% |
-| PyTorch | mps | 5.5 | 2.7 | 5.7 | 177 | 95.2% | 92.6% | 84.9% |
-| ONNX | cpu | 9.9 | 9.6 | 11.1 | 90 | 94.8% | 92.6% | 84.9% |
-| Core ML FP16 | Apple Neural Engine/GPU (Core ML picks) | - | failed: TypeError: only 0-dimensional arrays can be converted to Python scalars | | | | | |
-| Core ML INT8 | Apple Neural Engine/GPU (Core ML picks) | - | failed: TypeError: only 0-dimensional arrays can be converted to Python scalars | | | | | |
+| PyTorch | cpu | 5.5 | 19.2 | 19.7 | 51 | 95.2% | 92.6% | 84.9% |
+| PyTorch | mps | 5.5 | 2.6 | 5.5 | 181 | 95.2% | 92.6% | 84.9% |
+| ONNX | cpu | 9.9 | 10.6 | 11.2 | 89 | 94.8% | 92.6% | 84.9% |
+| Core ML FP16 | Apple Neural Engine/GPU (Core ML picks) | 5.0 | 4.6 | 5.0 | 201 | 94.7% | 92.7% | 84.9% |
+| Core ML INT8 | Apple Neural Engine/GPU (Core ML picks) | 2.7 | 4.4 | 4.8 | 211 | 94.6% | 92.8% | 84.9% |

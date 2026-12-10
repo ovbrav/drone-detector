@@ -1,0 +1,205 @@
+{
+  "weights": "models/drone-yolo26n-v2.pt",
+  "imgsz": 640,
+  "test_images": 8349,
+  "ultralytics": {
+    "precision": 0.9537,
+    "recall": 0.8922,
+    "mAP50": 0.947,
+    "mAP50-95": 0.6359
+  },
+  "at_threshold": {
+    "0.1": {
+      "images": 8349,
+      "drones": 8627,
+      "true_positives": 8022,
+      "false_positives": 962,
+      "missed": 605,
+      "precision": 0.8929,
+      "recall": 0.9299,
+      "f1": 0.911,
+      "empty_images": 0,
+      "false_alarm_images": 0,
+      "recall_by_size": {
+        "small": 0.922,
+        "medium": 0.9201,
+        "large": 0.9411
+      },
+      "drones_by_size": {
+        "small": 2051,
+        "medium": 2741,
+        "large": 3835
+      }
+    },
+    "0.25": {
+      "images": 8349,
+      "drones": 8627,
+      "true_positives": 7776,
+      "false_positives": 402,
+      "missed": 851,
+      "precision": 0.9508,
+      "recall": 0.9014,
+      "f1": 0.9254,
+      "empty_images": 0,
+      "false_alarm_images": 0,
+      "recall_by_size": {
+        "small": 0.8986,
+        "medium": 0.8836,
+        "large": 0.9155
+      },
+      "drones_by_size": {
+        "small": 2051,
+        "medium": 2741,
+        "large": 3835
+      }
+    },
+    "0.4": {
+      "images": 8349,
+      "drones": 8627,
+      "true_positives": 7430,
+      "false_positives": 233,
+      "missed": 1197,
+      "precision": 0.9696,
+      "recall": 0.8612,
+      "f1": 0.9122,
+      "empty_images": 0,
+      "false_alarm_images": 0,
+      "recall_by_size": {
+        "small": 0.8688,
+        "medium": 0.8322,
+        "large": 0.878
+      },
+      "drones_by_size": {
+        "small": 2051,
+        "medium": 2741,
+        "large": 3835
+      }
+    },
+    "0.5": {
+      "images": 8349,
+      "drones": 8627,
+      "true_positives": 7101,
+      "false_positives": 164,
+      "missed": 1526,
+      "precision": 0.9774,
+      "recall": 0.8231,
+      "f1": 0.8937,
+      "empty_images": 0,
+      "false_alarm_images": 0,
+      "recall_by_size": {
+        "small": 0.8415,
+        "medium": 0.7807,
+        "large": 0.8435
+      },
+      "drones_by_size": {
+        "small": 2051,
+        "medium": 2741,
+        "large": 3835
+      }
+    },
+    "0.6": {
+      "images": 8349,
+      "drones": 8627,
+      "true_positives": 6577,
+      "false_positives": 92,
+      "missed": 2050,
+      "precision": 0.9862,
+      "recall": 0.7624,
+      "f1": 0.86,
+      "empty_images": 0,
+      "false_alarm_images": 0,
+      "recall_by_size": {
+        "small": 0.7884,
+        "medium": 0.6997,
+        "large": 0.7932
+      },
+      "drones_by_size": {
+        "small": 2051,
+        "medium": 2741,
+        "large": 3835
+      }
+    },
+    "0.75": {
+      "images": 8349,
+      "drones": 8627,
+      "true_positives": 4616,
+      "false_positives": 19,
+      "missed": 4011,
+      "precision": 0.9959,
+      "recall": 0.5351,
+      "f1": 0.6961,
+      "empty_images": 0,
+      "false_alarm_images": 0,
+      "recall_by_size": {
+        "small": 0.5451,
+        "medium": 0.4221,
+        "large": 0.6104
+      },
+      "drones_by_size": {
+        "small": 2051,
+        "medium": 2741,
+        "large": 3835
+      }
+    }
+  },
+  "best_f1_threshold": 0.25,
+  "leakage_check": {
+    "max_distance": 4,
+    "near_duplicate_test_images": 766,
+    "near_duplicate_share": 0.0917,
+    "clean_at_app_threshold": {
+      "images": 7583,
+      "drones": 7838,
+      "true_positives": 7043,
+      "false_positives": 374,
+      "missed": 795,
+      "precision": 0.9496,
+      "recall": 0.8986,
+      "f1": 0.9234,
+      "empty_images": 0,
+      "false_alarm_images": 0,
+      "recall_by_size": {
+        "small": 0.8926,
+        "medium": 0.8779,
+        "large": 0.9159
+      },
+      "drones_by_size": {
+        "small": 1788,
+        "medium": 2473,
+        "large": 3577
+      }
+    }
+  },
+  "negatives": {
+    "images": 1050,
+    "false_alarm_rate": {
+      "0.1": 0.2781,
+      "0.25": 0.1876,
+      "0.4": 0.1229,
+      "0.5": 0.0895,
+      "0.6": 0.0486,
+      "0.75": 0.0133
+    },
+    "false_boxes_at_app_threshold": 198,
+    "by_category": {
+      "airplane": {
+        "images": 350,
+        "false_alarm_rate": 0.3057
+      },
+      "bird": {
+        "images": 350,
+        "false_alarm_rate": 0.1543
+      },
+      "kite": {
+        "images": 350,
+        "false_alarm_rate": 0.1029
+      }
+    }
+  },
+  "cpu_ms_per_image": 19.8,
+  "gallery_counts": {
+    "hits": 7563,
+    "misses": 786,
+    "false_alarms": 384
+  }
+}
