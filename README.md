@@ -35,8 +35,8 @@ were never used for training or for picking settings. Full tables: [v1](results/
 
 \*mAP50 on a fixed 1,000-image test sample, used to check that faster formats don't lose accuracy.
 Times are end to end (resize + model + box decoding), median of 200 images, one at a time.
-Converting to Core ML with 8-bit weights halves the file size and makes it 4x faster than PyTorch on
-the CPU, for 0.8 points of mAP50. Details: [results_v2/speed.md](results_v2/speed.md).
+Core ML with 8-bit weights is half the size of FP16 and 4x faster than PyTorch on the CPU, at a cost of
+0.8 points of mAP50. Details: [results_v2/speed.md](results_v2/speed.md).
 
 ### What the numbers mean
 
@@ -70,7 +70,8 @@ choose a stricter setting.
 ![Examples of misses and false alarms](docs/failures.jpg)
 
 Green boxes are the human labels; red boxes are the model's. I looked through random samples of
-each kind of error ([v2 examples](results_v2/examples)):
+each kind of error ([v2 examples](results_v2/examples)). Airliner photo: COCO 2017 / Flickr, CC BY-SA 2.0
+([credits](results_v2/examples/negatives/CREDITS.md)); the rest are from the Seraphim dataset (CC BY 4.0).
 
 - **Tiny drones get missed.** A drone a few pixels wide over a busy background is the hardest case. Recall
   drops from 91.5% for large drones to 89.9% for small ones.
@@ -146,6 +147,7 @@ pip install -r requirements-dev.txt
 python app.py                     # Python demo, at http://127.0.0.1:7860
 python scripts/build_web.py && python -m http.server -d web 8000   # browser demo, needs requirements-export.txt
 python -m pytest                  # 39 tests, including a 1-epoch training run on fake data
+node --test "web/tests_js/*.test.mjs"   # browser-demo helpers
 
 # Reproduce v1 (about 9 GB of data; about 3 hours on an M5 Max)
 python -m dronedet.data download
@@ -191,7 +193,10 @@ tests/                  pytest suite, runs in CI (GitHub Actions)
   for the full source list.
 - Drone-free photos: [COCO 2017](https://cocodataset.org) (annotations CC BY 4.0; images from Flickr
   under their own licenses). Used for training and testing. Only CC BY / CC BY-SA photos appear in
-  this repo, credited in each `examples/negatives/CREDITS.md`.
+  this repo, credited in [results/examples/negatives/CREDITS.md](results/examples/negatives/CREDITS.md) and
+  [results_v2/examples/negatives/CREDITS.md](results_v2/examples/negatives/CREDITS.md).
+- Example and gallery images of drones come from the Seraphim dataset's test split (CC BY 4.0); some carry
+  the watermarks of their original sources.
 - Model: [Ultralytics YOLO26](https://docs.ultralytics.com/), AGPL-3.0. This project is therefore
   also AGPL-3.0. See [LICENSE](LICENSE).
 - Scope: detection only, on public data.
