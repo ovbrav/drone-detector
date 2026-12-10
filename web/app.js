@@ -187,10 +187,14 @@ function showHeadline() {
 function showExamples() {
   for (const name of window.EXAMPLES || []) {
     const img = document.createElement("img");
+    // Large files on Hugging Face are served from a CDN on another origin; with the page's
+    // cross-origin isolation (COEP) an image from there only loads as a CORS request.
+    img.crossOrigin = "anonymous";
     img.src = `examples/${name}`;
     img.alt = "example image";
     img.addEventListener("click", () => {
       const full = new Image();
+      full.crossOrigin = "anonymous";
       full.onload = () => runImage(full);
       full.src = img.src;
     });
