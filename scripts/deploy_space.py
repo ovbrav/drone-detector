@@ -1,10 +1,12 @@
-"""Upload the demo to a Hugging Face Space.
+"""Publish the in-browser demo (web/) as a free static Hugging Face Space.
 
-    hf auth login                        # once, paste a token with "write" access
-    python scripts/deploy_space.py       # creates ovbrav/drone-detector (private)
+    python scripts/build_web.py          # export the model, fetch the runtime
+    hf auth login                        # once, with a token that has "write" access
+    python scripts/deploy_space.py       # creates/updates ovbrav/drone-detector (private)
 
-Uploads only what the app needs: app.py, the dronedet package, the trained
-weights, example images and the evaluation results.
+The model runs in the visitor's browser with ONNX Runtime Web (WebGPU, or
+WebAssembly on the CPU), so the Space is plain static files: no server, and
+free to host.
 """
 
 from __future__ import annotations
@@ -15,50 +17,57 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+WEB = ROOT / "web"
 
+# Cross-origin isolation lets ONNX Runtime use several CPU threads (SharedArrayBuffer).
 SPACE_README = """---
 title: Drone Detector
 emoji: 🛸
 colorFrom: blue
 colorTo: gray
-sdk: gradio
-sdk_version: 6.33.0
-python_version: "3.12"
-app_file: app.py
+sdk: static
+app_file: index.html
 pinned: false
 license: agpl-3.0
-short_description: YOLO26 fine-tuned to find drones in images and video
+short_description: YOLO26 drone detector that runs in your browser
+custom_headers:
+  cross-origin-embedder-policy: require-corp
+  cross-origin-opener-policy: same-origin
+  cross-origin-resource-policy: cross-origin
 ---
 
-Live demo for [{repo}](https://github.com/{repo}). Upload a photo or a short video and
-the model draws a box around each drone it finds. See the GitHub repo for training code,
-evaluation results and limitations.
+Live demo for [{repo}](https://github.com/{repo}). Upload a photo or video, or use your camera:
+the model draws a box around each drone it finds. It runs entirely in your browser with
+ONNX Runtime Web, so nothing you upload leaves your device.
 
 Dataset: Seraphim Drone Detection Dataset (CC BY 4.0). Model: Ultralytics YOLO26 (AGPL-3.0).
 """
 
-INCLUDE = [
-    "app.py",
-    "requirements.txt",
-    "LICENSE",
-    "dronedet/__init__.py",
-    "dronedet/detect.py",
-    "models/drone-yolo26n-v2.pt",
-    "results_v2/metrics.json",
+SKIP = {"package.json", "tests_js", "node_modules"}
+REQUIRED = [
+    "index.html",
+    "app.js",
+    "detect.js",
+    "style.css",
+    "metrics.js",
+    "model/drone-yolo26n-v2.onnx",
+    "vendor/ort/ort.webgpu.bundle.min.mjs",
 ]
 
 
-def stage(dest: Path, github_repo: str) -> list[str]:
-    files = list(INCLUDE) + [str(p.relative_to(ROOT)) for p in sorted((ROOT / "examples").glob("*.jpg"))]
-    for rel in files:
-        src = ROOT / rel
-        if not src.exists():
-            raise SystemExit(f"missing {rel}: train and evaluate first")
+def stage(dest: Path, github_repo: str, web: Path = WEB) -> list[str]:
+    for rel in REQUIRED:
+        if not (web / rel).exists():
+            raise SystemExit(f"missing web/{rel}: run `python scripts/build_web.py` first")
+    files = []
+    for src in sorted(web.rglob("*")):
+        rel = src.relative_to(web)
+        if src.is_dir() or rel.parts[0] in SKIP or src.name.startswith("."):
+            continue
         (dest / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(src, dest / rel)
+        files.append(str(rel))
     (dest / "README.md").write_text(SPACE_README.format(repo=github_repo), encoding="utf-8")
-    # System packages: ffmpeg for video, libgl1 for OpenCV (pulled in by Ultralytics).
-    (dest / "packages.txt").write_text("ffmpeg\nlibgl1\n")
     return files
 
 
@@ -72,12 +81,16 @@ def main(argv=None) -> None:
     from huggingface_hub import HfApi
 
     api = HfApi()
-    api.create_repo(args.space, repo_type="space", space_sdk="gradio", private=not args.public, exist_ok=True)
+    api.create_repo(args.space, repo_type="space", space_sdk="static", private=not args.public, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         files = stage(Path(tmp), args.github)
-        api.upload_folder(folder_path=tmp, repo_id=args.space, repo_type="space", commit_message="Update demo")
-    print(f"uploaded {len(files) + 2} files -> https://huggingface.co/spaces/{args.space}")
-    print("Set the token with `hf auth login`, or HF_TOKEN in the environment for one run.")
+        api.upload_folder(
+            folder_path=tmp,
+            repo_id=args.space,
+            repo_type="space",
+            commit_message="Update demo",
+        )
+    print(f"uploaded {len(files) + 1} files -> https://huggingface.co/spaces/{args.space}")
 
 
 if __name__ == "__main__":

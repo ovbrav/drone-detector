@@ -32,3 +32,13 @@ jobs:
           pip install -r requirements-dev.txt
       - name: Tests, including a 1-epoch end-to-end training run
         run: python -m pytest -v --cov=dronedet --cov=app --cov-report=term-missing
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Browser-demo helper tests
+        run: node --test "web/tests_js/*.test.mjs"

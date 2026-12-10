@@ -12,3 +12,9 @@ results/ultralytics/
 .DS_Store
 flagged/
 .gradio/
+web/model/
+web/vendor/
+web/examples/
+web/metrics.js
+*.onnx
+*.mlpackage/

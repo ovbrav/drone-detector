@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Drone Detector</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <header>
+    <h1>Drone Detector</h1>
+    <p class="sub">A YOLO26 object detector fine-tuned to find drones in photos, video and your camera.
+      <strong>It runs entirely in your browser:</strong> nothing you upload leaves your device.</p>
+    <p id="headline" class="headline"></p>
+  </header>
+
+  <main>
+    <section class="controls">
+      <label class="btn primary">Upload image or video
+        <input id="file" type="file" accept="image/*,video/*" hidden>
+      </label>
+      <button id="camera" class="btn">Use camera</button>
+      <label class="slider">Confidence <span id="confval">0.25</span>
+        <input id="conf" type="range" min="0.05" max="0.95" step="0.05" value="0.25">
+      </label>
+    </section>
+    <p class="hint">Lower confidence finds more drones but draws more false boxes; higher is stricter.</p>
+
+    <div class="stage">
+      <canvas id="canvas" width="640" height="480" aria-label="Detections"></canvas>
+      <div id="status" class="status">Loading model…</div>
+    </div>
+    <p id="summary" class="summary"></p>
+
+    <section>
+      <h2>Try an example <span class="muted">(held-out test images the model never trained on)</span></h2>
+      <div id="examples" class="examples"></div>
+    </section>
+
+    <section class="limits">
+      <h2>Limits</h2>
+      <p>Trained on daytime, visible-light images. It still sometimes mistakes airplanes or birds for drones,
+        and misses drones only a few pixels wide. Not for safety-critical use.</p>
+      <p>Code, training and full evaluation: <a href="https://github.com/ovbrav/drone-detector">github.com/ovbrav/drone-detector</a>.
+        Dataset: Seraphim Drone Detection Dataset (CC BY 4.0). Model: Ultralytics YOLO26 (AGPL-3.0).
+        Runtime: ONNX Runtime Web.</p>
+    </section>
+  </main>
+
+  <video id="video" playsinline muted hidden></video>
+  <script src="metrics.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
