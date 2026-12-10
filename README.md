@@ -173,7 +173,7 @@ dronedet/dedup.py       perceptual-hash near-duplicate finder
 dronedet/benchmark.py   ONNX / Core ML export + speed and accuracy per format
 dronedet/detect.py      inference + drawing, shared by the app and evaluation
 scripts/                Hugging Face deploy, demo GIF recorders
-tests/                  pytest suite, runs in CI on Linux and macOS
+tests/                  pytest suite, runs in CI (GitHub Actions)
 ```
 
 ## Credits and license
