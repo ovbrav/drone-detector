@@ -1,0 +1,8 @@
+# Runtime (also used by the Hugging Face Space)
+ultralytics>=8.4,<9
+gradio>=5,<7
+opencv-python-headless>=4.9
+imageio>=2.34
+imageio-ffmpeg>=0.5
+numpy>=1.26
+pillow>=10
