@@ -22,6 +22,8 @@ emoji: 🛸
 colorFrom: blue
 colorTo: gray
 sdk: gradio
+sdk_version: 6.33.0
+python_version: "3.12"
 app_file: app.py
 pinned: false
 license: agpl-3.0
@@ -55,8 +57,8 @@ def stage(dest: Path, github_repo: str) -> list[str]:
         (dest / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(src, dest / rel)
     (dest / "README.md").write_text(SPACE_README.format(repo=github_repo), encoding="utf-8")
-    # Spaces need system ffmpeg for video I/O fallbacks.
-    (dest / "packages.txt").write_text("ffmpeg\n")
+    # System packages: ffmpeg for video, libgl1 for OpenCV (pulled in by Ultralytics).
+    (dest / "packages.txt").write_text("ffmpeg\nlibgl1\n")
     return files
 
 
@@ -75,6 +77,7 @@ def main(argv=None) -> None:
         files = stage(Path(tmp), args.github)
         api.upload_folder(folder_path=tmp, repo_id=args.space, repo_type="space", commit_message="Update demo")
     print(f"uploaded {len(files) + 2} files -> https://huggingface.co/spaces/{args.space}")
+    print("Set the token with `hf auth login`, or HF_TOKEN in the environment for one run.")
 
 
 if __name__ == "__main__":
