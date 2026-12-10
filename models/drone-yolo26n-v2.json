@@ -1,0 +1,12 @@
+{
+  "base_model": "models/drone-yolo26n.pt",
+  "data": "data/subset_v2/data.yaml",
+  "epochs_requested": 12,
+  "imgsz": 640,
+  "batch": 32,
+  "device": "mps",
+  "fraction": 1.0,
+  "seed": 0,
+  "train_minutes": 33.8,
+  "run_dir": "runs/detect/runs/drone-v2"
+}

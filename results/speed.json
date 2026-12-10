@@ -7,8 +7,8 @@
     {
       "name": "PyTorch",
       "device": "cpu",
-      "inference_ms": 19.87,
-      "end_to_end_ms": 20.29,
+      "inference_ms": 19.25,
+      "end_to_end_ms": 19.67,
       "mAP50": 0.952,
       "precision": 0.9401,
       "recall": 0.9256,
@@ -19,8 +19,8 @@
     {
       "name": "PyTorch",
       "device": "mps",
-      "inference_ms": 2.66,
-      "end_to_end_ms": 5.66,
+      "inference_ms": 2.57,
+      "end_to_end_ms": 5.54,
       "mAP50": 0.952,
       "precision": 0.9401,
       "recall": 0.9256,
@@ -31,8 +31,8 @@
     {
       "name": "ONNX",
       "device": "cpu",
-      "inference_ms": 9.63,
-      "end_to_end_ms": 11.07,
+      "inference_ms": 10.62,
+      "end_to_end_ms": 11.21,
       "mAP50": 0.9479,
       "precision": 0.9401,
       "recall": 0.9256,
@@ -43,12 +43,26 @@
     {
       "name": "Core ML FP16",
       "device": "Apple Neural Engine/GPU (Core ML picks)",
-      "error": "TypeError: only 0-dimensional arrays can be converted to Python scalars"
+      "inference_ms": 4.59,
+      "end_to_end_ms": 4.97,
+      "mAP50": 0.9469,
+      "precision": 0.9384,
+      "recall": 0.9266,
+      "small_recall": 0.8491,
+      "size_mb": 5.0,
+      "file": "models/drone-yolo26n-fp16.mlpackage"
     },
     {
       "name": "Core ML INT8",
       "device": "Apple Neural Engine/GPU (Core ML picks)",
-      "error": "TypeError: only 0-dimensional arrays can be converted to Python scalars"
+      "inference_ms": 4.37,
+      "end_to_end_ms": 4.75,
+      "mAP50": 0.9463,
+      "precision": 0.9375,
+      "recall": 0.9275,
+      "small_recall": 0.8491,
+      "size_mb": 2.7,
+      "file": "models/drone-yolo26n-int8.mlpackage"
     }
   ]
 }
