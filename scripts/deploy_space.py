@@ -73,9 +73,7 @@ def main(argv=None) -> None:
     api.create_repo(args.space, repo_type="space", space_sdk="gradio", private=not args.public, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         files = stage(Path(tmp), args.github)
-        api.upload_folder(
-            folder_path=tmp, repo_id=args.space, repo_type="space", commit_message="Update demo"
-        )
+        api.upload_folder(folder_path=tmp, repo_id=args.space, repo_type="space", commit_message="Update demo")
     print(f"uploaded {len(files) + 2} files -> https://huggingface.co/spaces/{args.space}")
 
 

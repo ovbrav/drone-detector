@@ -115,12 +115,7 @@ def make_split(
 
     yaml_path = out / "data.yaml"
     yaml_path.write_text(
-        f"path: {out.resolve()}\n"
-        "train: train/images\n"
-        "val: val/images\n"
-        "test: test/images\n"
-        "names:\n"
-        "  0: drone\n"
+        f"path: {out.resolve()}\ntrain: train/images\nval: val/images\ntest: test/images\nnames:\n  0: drone\n"
     )
     return {"train": len(train), "val": len(val), "test": len(test), "yaml": str(yaml_path)}
 

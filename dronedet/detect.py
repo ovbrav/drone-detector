@@ -56,6 +56,17 @@ def annotate(image_rgb: np.ndarray, dets, color=BOX_COLOR, label: str = "drone")
     return out
 
 
+def draw_fps(image_rgb: np.ndarray, fps: float) -> np.ndarray:
+    """Stamp the model's measured speed in the top-left corner (in place)."""
+    h, w = image_rgb.shape[:2]
+    scale = max(0.5, min(h, w) / 700)
+    text = f"{fps:.0f} FPS"
+    (tw, th), base = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, scale, 2)
+    cv2.rectangle(image_rgb, (6, 6), (16 + tw, 16 + th + base), (0, 0, 0), -1)
+    cv2.putText(image_rgb, text, (11, 11 + th), cv2.FONT_HERSHEY_SIMPLEX, scale, (255, 255, 255), 2, cv2.LINE_AA)
+    return image_rgb
+
+
 def summarize(dets) -> str:
     if not dets:
         return "No drones found."
@@ -76,8 +87,13 @@ def process_video(
     """Detect drones in every frame of the first max_seconds of a video and
     write an annotated H.264 MP4 that browsers can play.
 
-    Returns {"frames": n, "frames_with_drone": k, "max_drones": m}.
+    Each frame is stamped with the detector's speed in frames per second
+    (model time only, smoothed), so viewers see how fast it runs.
+
+    Returns {"frames", "frames_with_drone", "max_drones", "avg_fps"}.
     """
+    import time
+
     import imageio.v2 as imageio
 
     cap = cv2.VideoCapture(str(src))
@@ -89,6 +105,7 @@ def process_video(
         str(dst), fps=fps, codec="libx264", quality=7, pixelformat="yuv420p", macro_block_size=2
     )
     stats = {"frames": 0, "frames_with_drone": 0, "max_drones": 0}
+    total_time, smooth = 0.0, None
     try:
         while stats["frames"] < limit:
             ok, frame_bgr = cap.read()
@@ -98,8 +115,12 @@ def process_video(
             h, w = frame.shape[:2]
             if w > max_width:
                 frame = cv2.resize(frame, (max_width, round(h * max_width / w)))
+            t0 = time.perf_counter()
             dets = predict(model, frame, conf=conf, imgsz=imgsz)
-            writer.append_data(annotate(frame, dets))
+            dt = max(time.perf_counter() - t0, 1e-6)
+            total_time += dt
+            smooth = 1 / dt if smooth is None else 0.9 * smooth + 0.1 / dt
+            writer.append_data(draw_fps(annotate(frame, dets), smooth))
             stats["frames"] += 1
             stats["frames_with_drone"] += bool(dets)
             stats["max_drones"] = max(stats["max_drones"], len(dets))
@@ -108,4 +129,5 @@ def process_video(
         writer.close()
     if stats["frames"] == 0:
         raise ValueError("That video has no readable frames.")
+    stats["avg_fps"] = round(stats["frames"] / total_time, 1)
     return stats

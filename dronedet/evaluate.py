@@ -12,7 +12,9 @@ What it measures:
 4. The same scores again on only the test images that are NOT near-copies of
    a training image, to check the score isn't inflated by video frames that
    leaked across the split.
-5. Speed on CPU, which is what the free Hugging Face Space runs on.
+5. False alarms on drone-free photos of birds, planes and kites (COCO),
+   if data/negatives exists (build it with `python -m dronedet.negatives`).
+6. Speed on CPU, which is what the free Hugging Face Space runs on.
 """
 
 from __future__ import annotations
@@ -115,6 +117,55 @@ def save_gallery(records, out_dir: Path, threshold: float, per_kind: int = 6, se
     return saved
 
 
+def score_negatives(model, folder: Path, imgsz: int, device: str | None, out_dir: Path, per_kind: int = 6):
+    """Every box on a drone-free image is a false alarm. Returns per-threshold
+    and per-category false-alarm rates, and saves a credited gallery."""
+    from .negatives import REDISTRIBUTABLE, read_manifest
+
+    manifest = read_manifest(folder) if (folder / "manifest.csv").exists() else {}
+    images = list_images(folder / "images")
+    records = [(p, preds) for p, preds, _ in collect_predictions(model, images, imgsz, device=device)]
+
+    def rate(rows, t):
+        return sum(any(s >= t for _, s in preds) for _, preds in rows) / len(rows) if rows else None
+
+    result = {
+        "images": len(records),
+        "false_alarm_rate": {str(t): round(rate(records, t), 4) for t in THRESHOLDS},
+        "false_boxes_at_app_threshold": sum(sum(s >= APP_THRESHOLD for _, s in preds) for _, preds in records),
+        "by_category": {},
+    }
+    cats = sorted({r["category"] for r in manifest.values()})
+    for c in cats:
+        rows = [r for r in records if manifest.get(r[0].stem, {}).get("category") == c]
+        result["by_category"][c] = {
+            "images": len(rows),
+            "false_alarm_rate": round(rate(rows, APP_THRESHOLD), 4),
+        }
+
+    # Gallery: worst false alarms, only from photos whose licence allows sharing.
+    folder_out = out_dir / "negatives"
+    folder_out.mkdir(parents=True, exist_ok=True)
+    for old in folder_out.glob("*"):
+        old.unlink()
+    shareable = [
+        (p, [(b, s) for b, s in preds if s >= APP_THRESHOLD])
+        for p, preds in records
+        if str(manifest.get(p.stem, {}).get("license")) in {str(k) for k in REDISTRIBUTABLE}
+    ]
+    shareable = sorted((r for r in shareable if r[1]), key=lambda r: -max(s for _, s in r[1]))[:per_kind]
+    credits = ["# Photo credits", "", "From COCO 2017 (cocodataset.org). Original Flickr photos:", ""]
+    for i, (path, kept) in enumerate(shareable):
+        img = cv2.imread(str(path))[:, :, ::-1]
+        img = annotate(img, [{"box": b, "score": s} for b, s in kept])
+        name = f"{i}_{manifest[path.stem]['category']}.jpg"
+        cv2.imwrite(str(folder_out / name), img[:, :, ::-1])
+        row = manifest[path.stem]
+        credits.append(f"- {name}: {row['flickr_url']} ({REDISTRIBUTABLE[int(row['license'])]})")
+    (folder_out / "CREDITS.md").write_text("\n".join(credits) + "\n")
+    return result
+
+
 def fmt(x) -> str:
     return "n/a" if x is None else f"{x:.1%}"
 
@@ -171,6 +222,21 @@ def to_markdown(m: dict) -> str:
         f"with no near-copy in training: precision {fmt(clean['precision'])}, "
         f"recall {fmt(clean['recall'])}.",
     ]
+    neg = m.get("negatives")
+    if neg:
+        lines += [
+            "",
+            "## False alarms on drone-free photos (birds, planes, kites)",
+            "",
+            f"{neg['images']} COCO photos with no drone. False-alarm rate = share of photos where the "
+            "model drew at least one box.",
+            "",
+            "| Threshold | False-alarm rate |",
+            "|---|---|",
+        ]
+        lines += [f"| {t} | {fmt(r)} |" for t, r in neg["false_alarm_rate"].items()]
+        lines += ["", "| Category (at 0.25) | Photos | False-alarm rate |", "|---|---|---|"]
+        lines += [f"| {c} | {v['images']} | {fmt(v['false_alarm_rate'])} |" for c, v in neg["by_category"].items()]
     if app["empty_images"]:
         lines += [
             "",
@@ -190,6 +256,7 @@ def evaluate(
     device: str | None = None,
     max_distance: int = 4,
     limit: int | None = None,
+    negatives: Path | None = Path("data/negatives"),
 ) -> dict:
     from .train import pick_device
 
@@ -246,6 +313,11 @@ def evaluate(
             "near_duplicate_share": round(float(dup.mean()) if len(dup) else 0.0, 4),
             "clean_at_app_threshold": clean.as_dict(),
         },
+        "negatives": (
+            score_negatives(model, negatives, imgsz, device, out / "examples")
+            if negatives and (negatives / "images").is_dir()
+            else None
+        ),
         "cpu_ms_per_image": round(cpu_speed(weights, test_images, imgsz), 1),
         "gallery_counts": gallery,
     }
@@ -264,8 +336,18 @@ def main(argv=None) -> None:
     ap.add_argument("--device", default=None)
     ap.add_argument("--max-distance", type=int, default=4)
     ap.add_argument("--limit", type=int, default=None, help="only the first N test images (quick check)")
+    ap.add_argument("--negatives", type=Path, default=Path("data/negatives"), help="drone-free test photos")
     args = ap.parse_args(argv)
-    evaluate(args.weights, args.data, args.imgsz, args.out, args.device, args.max_distance, args.limit)
+    evaluate(
+        args.weights,
+        args.data,
+        args.imgsz,
+        args.out,
+        args.device,
+        args.max_distance,
+        args.limit,
+        args.negatives,
+    )
 
 
 if __name__ == "__main__":

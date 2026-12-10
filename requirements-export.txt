@@ -1,0 +1,6 @@
+# Extra packages for `python -m dronedet.benchmark` (model export)
+-r requirements.txt
+onnx>=1.16
+onnxslim>=0.1.50
+onnxruntime>=1.18
+coremltools>=8.0; sys_platform == "darwin"

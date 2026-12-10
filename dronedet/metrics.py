@@ -122,8 +122,7 @@ class Score:
             "empty_images": self.empty_images,
             "false_alarm_images": self.false_alarm_images,
             "recall_by_size": {
-                b: (round(self.found_by_size[b] / n, 4) if (n := self.gt_by_size[b]) else None)
-                for b in SIZE_BUCKETS
+                b: (round(self.found_by_size[b] / n, 4) if (n := self.gt_by_size[b]) else None) for b in SIZE_BUCKETS
             },
             "drones_by_size": dict(self.gt_by_size),
         }

@@ -39,6 +39,8 @@ def test_process_video_with_fake_model(tmp_path, monkeypatch):
     monkeypatch.setattr(detect, "predict", fake_predict)
     dst = tmp_path / "out.mp4"
     stats = detect.process_video(object(), src, dst, max_seconds=2.0)
+    fps = stats.pop("avg_fps")
+    assert fps > 0
     assert stats == {"frames": 20, "frames_with_drone": 10, "max_drones": 1}
     assert dst.stat().st_size > 0
     assert len(imageio.mimread(str(dst))) == 20
@@ -49,3 +51,9 @@ def test_process_video_rejects_garbage(tmp_path):
     bad.write_bytes(b"not a video")
     with pytest.raises(ValueError):
         detect.process_video(object(), bad, tmp_path / "o.mp4")
+
+
+def test_draw_fps_stamps_corner():
+    img = np.full((120, 160, 3), 255, np.uint8)
+    detect.draw_fps(img, 42.4)
+    assert (img[10, 10] == 0).all()

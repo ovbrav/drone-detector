@@ -56,7 +56,8 @@ def detect_video(video: str | None, conf: float):
     msg = (
         f"Processed {stats['frames']} frames (first 10 seconds max). "
         f"Drone seen in {stats['frames_with_drone']} frames ({share:.0%}); "
-        f"at most {stats['max_drones']} at once."
+        f"at most {stats['max_drones']} at once. Model speed: {stats['avg_fps']:.0f} frames per second "
+        "on this server."
     )
     return str(out), msg
 
