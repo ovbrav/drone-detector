@@ -37,11 +37,13 @@ def test_headline_from_metrics(tmp_path, monkeypatch):
         "test_images": 8349,
         "ultralytics": {"mAP50": 0.9},
         "at_threshold": {"0.25": {"precision": 0.91, "recall": 0.85, "recall_by_size": {"small": 0.6}}},
+        "negatives": {"images": 1050, "false_alarm_rate": {"0.25": 0.188, "0.5": 0.089}},
     }
     p = tmp_path / "metrics.json"
     p.write_text(json.dumps(m))
     monkeypatch.setattr(app, "METRICS", p)
-    assert "8,349" in app.headline() and "recall 60%" in app.headline()
+    text = app.headline()
+    assert "8,349" in text and "small drones (under 32x32 pixels): 60%" in text and "to 9%" in text
     monkeypatch.setattr(app, "METRICS", tmp_path / "missing.json")
     assert app.headline() == ""
 

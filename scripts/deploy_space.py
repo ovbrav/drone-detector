@@ -41,8 +41,8 @@ INCLUDE = [
     "LICENSE",
     "dronedet/__init__.py",
     "dronedet/detect.py",
-    "models/drone-yolo26n.pt",
-    "results/metrics.json",
+    "models/drone-yolo26n-v2.pt",
+    "results_v2/metrics.json",
 ]
 
 

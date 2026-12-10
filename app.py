@@ -18,7 +18,7 @@ from dronedet.detect import DEFAULT_WEIGHTS, annotate, load_model, predict, proc
 
 HERE = Path(__file__).parent
 EXAMPLES = sorted(str(p) for p in (HERE / "examples").glob("*.jpg"))
-METRICS = HERE / "results" / "metrics.json"
+METRICS = HERE / "results_v2" / "metrics.json"
 
 
 def headline() -> str:
@@ -26,12 +26,20 @@ def headline() -> str:
         return ""
     m = json.loads(METRICS.read_text())
     s = m["at_threshold"]["0.25"]
-    return (
-        f"**On {m['test_images']:,} held-out test images:** precision {s['precision']:.0%} "
+    text = (
+        f"**On {m['test_images']:,} held-out test images** (confidence 0.25): precision {s['precision']:.0%} "
         f"(boxes that are real drones), recall {s['recall']:.0%} (drones it finds), "
-        f"mAP50 {m['ultralytics']['mAP50']:.0%}. Small, distant drones are the hardest case: "
-        f"recall {s['recall_by_size']['small']:.0%} for drones under 32x32 pixels."
+        f"mAP50 {m['ultralytics']['mAP50']:.0%}. Recall for small drones (under 32x32 pixels): "
+        f"{s['recall_by_size']['small']:.0%}."
     )
+    neg = m.get("negatives")
+    if neg:
+        text += (
+            f" **On {neg['images']:,} drone-free photos** of birds, planes and kites, it draws a false box on "
+            f"{neg['false_alarm_rate']['0.25']:.0%} of them; raise the threshold to 0.5 to cut that to "
+            f"{neg['false_alarm_rate']['0.5']:.0%}."
+        )
+    return text
 
 
 def detect_image(image: np.ndarray | None, conf: float):
@@ -97,8 +105,8 @@ def build() -> gr.Blocks:
             vid_msg = gr.Markdown()
             vid_btn.click(detect_video, [vid_in, conf], [vid_out, vid_msg])
         gr.Markdown(
-            "**Limits.** Trained on daytime, visible-light images. It can mistake birds or "
-            "distant aircraft for drones and miss drones that are only a few pixels wide. "
+            "**Limits.** Trained on daytime, visible-light images. It still sometimes mistakes "
+            "airplanes or birds for drones and miss drones that are only a few pixels wide. "
             "Not for safety-critical use. Dataset: Seraphim Drone Detection Dataset (CC BY 4.0). "
             "Model: Ultralytics YOLO26 (AGPL-3.0)."
         )

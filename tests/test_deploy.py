@@ -22,7 +22,7 @@ def test_stage_copies_app_files_and_writes_space_card(tmp_path, monkeypatch):
     assert "examples/a.jpg" in files
     card = (out / "README.md").read_text()
     assert card.startswith("---\n") and "sdk: gradio" in card and "app_file: app.py" in card
-    assert (out / "models" / "drone-yolo26n.pt").exists()
+    assert (out / "models" / "drone-yolo26n-v2.pt").exists()
 
 
 def test_stage_refuses_without_weights(tmp_path, monkeypatch):
