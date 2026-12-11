@@ -50,7 +50,7 @@ REQUIRED = [
     "detect.js",
     "style.css",
     "metrics.js",
-    "model/drone-yolo26n-v2.onnx",
+    "model/drone-yolo26n-v3.onnx",
     "vendor/ort/ort.webgpu.bundle.min.mjs",
 ]
 
