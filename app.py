@@ -18,7 +18,7 @@ from dronedet.detect import DEFAULT_WEIGHTS, annotate, load_model, predict, proc
 
 HERE = Path(__file__).parent
 EXAMPLES = sorted(str(p) for p in (HERE / "examples").glob("*.jpg"))
-METRICS = HERE / "results_v2" / "metrics.json"
+METRICS = HERE / "results_v3" / "metrics.json"
 
 
 def headline() -> str:

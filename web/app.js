@@ -25,7 +25,7 @@ function setStatus(text) {
 }
 
 async function loadModel() {
-  const model = "model/drone-yolo26n-v2.onnx";
+  const model = "model/drone-yolo26n-v3.onnx";
   for (const ep of navigator.gpu ? ["webgpu", "wasm"] : ["wasm"]) {
     try {
       session = await ort.InferenceSession.create(model, { executionProviders: [ep] });

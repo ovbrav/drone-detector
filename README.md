@@ -5,25 +5,25 @@ I fine-tuned a YOLO26 object detector on a public dataset of labeled drone image
 own Mac Studio, measured it on 8,349 images it never saw, found that it mistook planes and birds for
 drones, and retrained it to fix that.
 
-**[Live demo](https://huggingface.co/spaces/ovbrav/drone-detector)** (runs in your browser) · [Full results](results_v2/metrics.md) · [How it works](#how-it-works) · [What went wrong](#failure-analysis)
+**[Live demo](https://huggingface.co/spaces/ovbrav/drone-detector)** (runs in your browser) · [Full results](results_v3/metrics.md) · [How it works](#how-it-works) · [What went wrong](#failure-analysis)
 
 ![Demo: uploading images and getting drone boxes back](docs/demo.gif)
 
 ## Results at a glance
 
-| | v1: drones only | **v2: + drone-free photos (shipped)** |
-|---|---|---|
-| Precision on drone test set (boxes that are real drones) | 95.5% | 95.1% |
-| Recall on drone test set (drones it finds) | 93.5% | 90.1% |
-| Recall for small drones (under 32x32 px) | 92.2% | 89.9% |
-| mAP50 / mAP50-95 | 96.0% / 67.5% | 94.7% / 63.6% |
-| **False alarms on 1,050 drone-free photos** (birds, planes, kites) | **68.7%** | **18.8%** |
-| False alarms at confidence 0.5 | 47.1% | 8.9% |
+| | v1: drones only | v2: + drone-free photos | **v3: v2 trained longer (shipped)** |
+|---|---|---|---|
+| Precision on drone test set (boxes that are real drones) | 95.5% | 95.1% | 95.5% |
+| Recall on drone test set (drones it finds) | 93.5% | 90.1% | 92.8% |
+| Recall for small drones (under 32x32 px) | 92.2% | 89.9% | 91.7% |
+| mAP50 / mAP50-95 | 96.0% / 67.5% | 94.7% / 63.6% | 95.8% / 67.3% |
+| **False alarms on 1,050 drone-free photos** (birds, planes, kites) | **68.7%** | **18.8%** | **4.5%** |
+| False alarms at confidence 0.5 | 47.1% | 8.9% | 2.3% |
 
 All numbers are at the app's default confidence of 0.25 unless noted, on held-out images that
-were never used for training or for picking settings. Full tables: [v1](results/metrics.md) · [v2](results_v2/metrics.md).
+were never used for training or for picking settings. Full tables: [v1](results/metrics.md) · [v2](results_v2/metrics.md) · [v3](results_v3/metrics.md).
 
-### Speed: deployment formats on an Apple M5 Max (v2 model)
+### Speed: deployment formats on an Apple M5 Max (measured on v2)
 
 | Format | Runs on | Size | ms / image | FPS | mAP50* |
 |---|---|---|---|---|---|
@@ -36,7 +36,8 @@ were never used for training or for picking settings. Full tables: [v1](results/
 \*mAP50 on a fixed 1,000-image test sample, used to check that faster formats don't lose accuracy.
 Times are end to end (resize + model + box decoding), median of 200 images, one at a time.
 Core ML with 8-bit weights is half the size of FP16 and 4x faster than PyTorch on the CPU, at a cost of
-0.8 points of mAP50. Details: [results_v2/speed.md](results_v2/speed.md).
+0.8 points of mAP50. Details: [results_v2/speed.md](results_v2/speed.md). v3 has the same architecture and
+size as v2, so its speed is the same.
 
 ### What the numbers mean
 
@@ -46,8 +47,8 @@ Core ML with 8-bit weights is half the size of FP16 and 4x faster than PyTorch o
   counting a box as correct if it overlaps the true drone by at least 50% (IoU of 0.5 or more).
   mAP50-95 also rewards tight boxes.
 - **False-alarm rate**: the share of drone-free photos where the model drew at least one box.
-- **The confidence slider** in the app trades one for the other. On v2, 0.25 gives 95.1% precision and
-  90.1% recall. At 0.5 you get 97.7% precision and only 8.9% false alarms, but recall falls to 82.3%.
+- **The confidence slider** in the app trades one for the other. On v3, 0.25 gives 95.5% precision and
+  92.8% recall. At 0.5 you get 97.7% precision and only 2.3% false alarms, but recall falls to 87.9%.
 
 ## The story: fixing false alarms
 
@@ -62,15 +63,28 @@ files, so every box on them counts as a mistake during training). These are diff
 1,050 test photos; the code checks that no file overlaps. Result: **false alarms fell from 69% to 19%**,
 birds from 65% to 15%, kites from 61% to 10%. The cost was 3.4 points of recall on the drone test set.
 
-I ship v2. A drone detector that cries wolf at every airplane isn't useful, and the slider lets a user
-choose a stricter setting.
+A drone detector that cries wolf at every airplane isn't useful, so v2 replaced v1.
+
+**v3: v2 had stopped too early.** In a [follow-up experiment on synthetic training data](https://github.com/ovbrav/drone-synth)
+I needed a fair control: v2 trained for 10 more epochs on exactly the same data, with no synthetic
+images. That control beat v2 on everything: **false alarms fell from 18.8% to 4.5%** (airplanes 31% to
+4%, birds 15% to 8%, kites 10% to 1%), and recall *rose* from 90.1% to 92.8%. Nothing new was added; v2's
+training had simply been cut short. v2 ran with a patience of 5 epochs: its validation mAP dipped in
+epochs 3-4, so early stopping ended it at epoch 6, just as
+it was recovering. Given 10 more epochs, validation mAP50 kept climbing (94.2% to 95.6%). And because
+the validation set contains no drone-free photos, it never showed how much false alarms were still
+falling. (The synthetic data itself helped little once all the real data was in, which is the main
+finding of that repo.) Before shipping it I re-checked the
+drone-free test photos against every training and validation image: no shared files, and the 40 that
+hash-matched were different photos of similar plain skies. With those 40 left out (re-run on CPU), v3
+still false-alarms on 4.0% against v2's 19.2%. I ship v3.
 
 ## Failure analysis
 
 ![Examples of misses and false alarms](docs/failures.jpg)
 
 Green boxes are the human labels; red boxes are the model's. I looked through random samples of
-each kind of error ([v2 examples](results_v2/examples)). Airliner photo: COCO 2017 / Flickr, CC BY-SA 2.0
+each kind of error ([v2 examples](results_v2/examples), [v3 examples](results_v3/examples)). Airliner photo: COCO 2017 / Flickr, CC BY-SA 2.0
 ([credits](results_v2/examples/negatives/CREDITS.md)); the rest are from the Seraphim dataset (CC BY 4.0).
 
 - **Tiny drones get missed.** A drone a few pixels wide over a busy background is the hardest case. Recall
@@ -96,7 +110,8 @@ Many dataset images are frames from the same videos. If frame 100 is in training
 the test set, a high score partly measures memory. The evaluation fingerprints every image with a
 perceptual hash (dHash) and re-scores on only the test images with no near-copy in training.
 9% of test images had a near-copy. Without them, scores barely move: v2 precision is 95.0% and recall
-89.9%, against 95.1% and 90.1% on the full set. So the results are not inflated by leakage.
+89.9%, against 95.1% and 90.1% on the full set (v3: 95.4% and 92.7%, against 95.5% and 92.8%). So the
+results are not inflated by leakage.
 
 ### Honest limits
 
@@ -135,7 +150,8 @@ perceptual hash (dHash) and re-scores on only the test images with no near-copy 
 **Training runs** (Apple M5 Max GPU): v1 trained for 30 epochs in 161 minutes. The process was killed
 during epoch 12 and resumed from its last checkpoint with Ultralytics' `resume`, so no progress was lost.
 v2 fine-tuned v1 for 6 epochs (34 minutes) on 20,000 drone images plus 1,890 drone-free images, then
-early stopping ended it. Settings are recorded in [models/](models).
+early stopping ended it. v3 continued from v2 for 10 more epochs on the same data (56 minutes).
+Settings are recorded in [models/](models).
 
 ## Run it yourself
 
@@ -163,6 +179,11 @@ python -m dronedet.data split --out data/subset_v2 --negatives data/negatives_tr
 python -m dronedet.train --model models/drone-yolo26n.pt --data data/subset_v2/data.yaml \
     --epochs 12 --patience 5 --name drone-v2 --out models/drone-yolo26n-v2.pt
 python -m dronedet.evaluate --weights models/drone-yolo26n-v2.pt --data data/subset_v2/data.yaml --out results_v2
+
+# Reproduce v3: v2 trained for 10 more epochs on the same data
+python -m dronedet.train --model models/drone-yolo26n-v2.pt --data data/subset_v2/data.yaml \
+    --epochs 10 --name drone-v3 --out models/drone-yolo26n-v3.pt
+python -m dronedet.evaluate --weights models/drone-yolo26n-v3.pt --data data/subset_v2/data.yaml --out results_v3
 
 # Export + speed benchmark
 pip install -r requirements-export.txt

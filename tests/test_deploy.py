@@ -22,7 +22,7 @@ def test_stage_copies_site_and_writes_static_space_card(tmp_path):
     out = tmp_path / "out"
     out.mkdir()
     files = deploy.stage(out, "ovbrav/drone-detector", web)
-    assert "examples/example1.jpg" in files and "model/drone-yolo26n-v2.onnx" in files
+    assert "examples/example1.jpg" in files and "model/drone-yolo26n-v3.onnx" in files
     assert not any(f.startswith("tests_js") or f in ("package.json", ".DS_Store") for f in files)
     card = (out / "README.md").read_text()
     assert card.startswith("---\n") and "sdk: static" in card and "app_file: index.html" in card
