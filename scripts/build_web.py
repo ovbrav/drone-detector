@@ -21,14 +21,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
-WEIGHTS = ROOT / "models" / "drone-yolo26n-v2.pt"
+WEIGHTS = ROOT / "models" / "drone-yolo26n-v3.pt"
 ORT_VERSION = "1.31.1"
 ORT_FILES = ("ort.webgpu.bundle.min.mjs",)
 ORT_PREFIX = "ort-wasm-simd-threaded.asyncify"  # the WebAssembly build the WebGPU bundle loads (WebGPU + CPU)
 
 
 def export_onnx() -> Path:
-    out = WEB / "model" / "drone-yolo26n-v2.onnx"
+    out = WEB / "model" / "drone-yolo26n-v3.onnx"
     if out.exists() and out.stat().st_mtime > WEIGHTS.stat().st_mtime:
         return out
     from ultralytics import YOLO
@@ -63,7 +63,7 @@ def fetch_ort() -> list[str]:
 
 
 def write_metrics() -> None:
-    m = json.loads((ROOT / "results_v2" / "metrics.json").read_text())
+    m = json.loads((ROOT / "results_v3" / "metrics.json").read_text())
     s = m["at_threshold"]["0.25"]
     headline = {
         "test_images": m["test_images"],

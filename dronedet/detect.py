@@ -13,7 +13,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-DEFAULT_WEIGHTS = Path(os.environ.get("DRONE_WEIGHTS", "models/drone-yolo26n-v2.pt"))
+DEFAULT_WEIGHTS = Path(os.environ.get("DRONE_WEIGHTS", "models/drone-yolo26n-v3.pt"))
 BOX_COLOR = (255, 64, 64)  # RGB
 GT_COLOR = (64, 220, 64)
 

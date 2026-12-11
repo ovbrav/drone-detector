@@ -1,0 +1,12 @@
+{
+  "base_model": "models/drone-yolo26n-v2.pt",
+  "data": "data/subset_v2/data.yaml",
+  "epochs_requested": 10,
+  "imgsz": 640,
+  "batch": 32,
+  "device": "mps",
+  "fraction": 1.0,
+  "seed": 0,
+  "train_minutes": 56.4,
+  "note": "v2 fine-tuned for 10 more epochs on exactly the same subset_v2 data (no new data). Found as the control run of the synthetic-data experiment in https://github.com/ovbrav/drone-synth (full_cont)."
+}
