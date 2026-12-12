@@ -1,10 +1,12 @@
 import importlib.util
+import json
 from pathlib import Path
 
 import numpy as np
 import pytest
 from PIL import Image
 
+from dronedet.rfdetr_data import convert_split
 from dronedet.scoring import load_ground_truth, read_groups, score
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -69,6 +71,15 @@ def test_loose_iou_counts_tight_box_inside_loose_label(tmp_path):
     assert r["at_threshold"]["0.25"]["recall"] == 0.0
     assert r["at_threshold_iou0.05"]["recall"] == 1.0
     assert r["AP5"] == pytest.approx(1.0)
+
+
+def test_rfdetr_data_keeps_background_images(tmp_path):
+    images = make_set(tmp_path / "src", {"a": ("0 0.5 0.5 0.2 0.2\n", "x"), "b": ("", "y")})
+    stats = convert_split(images.parent, tmp_path / "out")
+    assert stats == {"images": 2, "boxes": 1, "background_images": 1}
+    coco = json.loads((tmp_path / "out" / "_annotations.coco.json").read_text())
+    assert coco["annotations"][0]["bbox"] == [40.0, 40.0, 20.0, 20.0]
+    assert (tmp_path / "out" / "b.jpg").exists()
 
 
 def test_external_label_helpers():

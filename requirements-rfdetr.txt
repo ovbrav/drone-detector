@@ -1,0 +1,14 @@
+# Separate environment for the license-clean RF-DETR detector (no Ultralytics):
+#   python3 -m venv .venv-rfdetr && .venv-rfdetr/bin/pip install -r requirements-rfdetr.txt
+# Apache-2.0 sizes only (nano, small, medium, large). Do not install rfdetr[plus]:
+# its extra sizes are under a different, non-open licence.
+rfdetr[train,onnx]==1.13.1
+onnxruntime>=1.18
+pycocotools>=2.0.7
+opencv-python-headless>=4.9
+numpy>=1.26
+pillow>=10
+# external test set builder (scripts/prepare_external.py)
+mat-io>=1.0
+openpyxl>=3.1
+pytest>=8

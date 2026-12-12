@@ -23,3 +23,4 @@ web/metrics.js
 logs_external/
 results_external/preds/
 results_rfdetr/preds/
+models/*.pth
