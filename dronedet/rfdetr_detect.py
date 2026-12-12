@@ -31,7 +31,7 @@ def list_images(folder: Path) -> list[Path]:
     return sorted(p for p in folder.iterdir() if p.suffix.lower() in IMAGE_EXTS)
 
 
-def load(weights: Path, size: str | None = None, resolution: int | None = None):
+def load(weights: Path, size: str | None = None, resolution: int | None = None, device: str | None = None):
     """Load a fine-tuned checkpoint. Size and resolution default to the .json written by training."""
     info_path = Path(weights).with_suffix(".json")
     info = json.loads(info_path.read_text()) if info_path.exists() else {}
@@ -40,6 +40,8 @@ def load(weights: Path, size: str | None = None, resolution: int | None = None):
     kwargs = {"pretrain_weights": str(weights)}
     if resolution:
         kwargs["resolution"] = resolution
+    if device:
+        kwargs["device"] = device
     model = model_class(size)(**kwargs)
     return model, model.model_config.resolution
 
@@ -53,8 +55,10 @@ def to_rows(det) -> list[list[float]]:
     return rows
 
 
-def predict_folder(weights: Path, images: Path, out: Path, floor: float = 0.01, batch: int = 8) -> dict:
-    model, resolution = load(weights)
+def predict_folder(
+    weights: Path, images: Path, out: Path, floor: float = 0.01, batch: int = 8, device: str | None = None
+) -> dict:
+    model, resolution = load(weights, device=device)
     paths = list_images(images)
     preds = {}
     start = time.time()
@@ -79,7 +83,7 @@ def export_onnx(weights: Path, out: Path) -> Path:
     import shutil
     import tempfile
 
-    model, resolution = load(weights)
+    model, resolution = load(weights, device="cpu")  # CPU, so export never touches the GPU
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(model.export(output_dir=tmp, format="onnx", verbose=False))
         if path.is_dir():
@@ -135,7 +139,14 @@ def predict_folder_onnx(onnx_path: Path, images: list[Path], floor: float = 0.01
     return {p.name: det(np.asarray(Image.open(p).convert("RGB")), floor) for p in images}
 
 
-def speed(weights: Path | None, onnx_path: Path | None, images: Path, n: int = 200, warmup: int = 10) -> dict:
+def speed(
+    weights: Path | None,
+    onnx_path: Path | None,
+    images: Path,
+    n: int = 200,
+    warmup: int = 10,
+    devices: tuple[str, ...] = ("mps", "cpu"),
+) -> dict:
     """Median end-to-end ms per image (read image already in memory -> boxes), batch 1."""
     paths = list_images(images)[: n + warmup]
     imgs = [Image.open(p).convert("RGB") for p in paths]
@@ -154,19 +165,22 @@ def speed(weights: Path | None, onnx_path: Path | None, images: Path, n: int = 2
     if weights is not None:
         import torch
 
-        model, res = load(weights)
-        for device in ("mps", "cpu"):
+        model, res = load(weights, device="cpu")
+        for device in devices:
             if device == "mps" and not torch.backends.mps.is_available():
                 continue
             model.model.device = torch.device(device)
             model.model.model.to(device)
+            # The optimized predictor RF-DETR recommends for inference (eager, fixed resolution).
+            predictor = model.inference(compile=False)
 
-            def run(im, model=model, device=device):
-                model.predict(im, threshold=0.25, include_source_image=False, antialias=True)
+            def run(im, predictor=predictor, device=device):
+                predictor.predict(im, threshold=0.25, include_source_image=False, antialias=True)
                 if device == "mps":
                     torch.mps.synchronize()
 
             result[f"pytorch_{device}_ms"] = timed(run)
+            del predictor
         result["resolution"] = res
     if onnx_path is not None:
         det = OnnxDetector(onnx_path)
@@ -187,6 +201,7 @@ def main(argv=None) -> None:
     p.add_argument("--floor", type=float, default=0.01)
     p.add_argument("--onnx", type=Path, default=None, help="use this ONNX file on CPU instead of PyTorch")
     p.add_argument("--limit", type=int, default=None)
+    p.add_argument("--device", default=None, help="mps, cpu ... (default: auto)")
     e = sub.add_parser("export")
     e.add_argument("--weights", type=Path, required=True)
     e.add_argument("--out", type=Path, required=True)
@@ -196,6 +211,7 @@ def main(argv=None) -> None:
     s.add_argument("--images", type=Path, required=True)
     s.add_argument("--n", type=int, default=200)
     s.add_argument("--out", type=Path, default=None)
+    s.add_argument("--devices", default="mps,cpu", help="PyTorch devices to time, comma-separated")
     args = ap.parse_args(argv)
 
     if args.cmd == "predict":
@@ -205,11 +221,11 @@ def main(argv=None) -> None:
             args.out.parent.mkdir(parents=True, exist_ok=True)
             args.out.write_text(json.dumps({"model": str(args.onnx), "floor": args.floor, "preds": preds}))
         else:
-            predict_folder(args.weights, args.images, args.out, args.floor)
+            predict_folder(args.weights, args.images, args.out, args.floor, device=args.device)
     elif args.cmd == "export":
         export_onnx(args.weights, args.out)
     else:
-        r = speed(args.weights, args.onnx, args.images, args.n)
+        r = speed(args.weights, args.onnx, args.images, args.n, devices=tuple(args.devices.split(",")))
         if args.out:
             args.out.parent.mkdir(parents=True, exist_ok=True)
             args.out.write_text(json.dumps(r, indent=2) + "\n")

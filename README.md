@@ -5,7 +5,7 @@ I fine-tuned a YOLO26 object detector on a public dataset of labeled drone image
 own Mac Studio, measured it on 8,349 images it never saw, found that it mistook planes and birds for
 drones, and retrained it to fix that.
 
-**[Live demo](https://huggingface.co/spaces/ovbrav/drone-detector)** (runs in your browser) · [Full results](results_v3/metrics.md) · [How it works](#how-it-works) · [What went wrong](#failure-analysis)
+**[Live demo](https://huggingface.co/spaces/ovbrav/drone-detector)** (runs in your browser) · [Full results](results_v3/metrics.md) · [External test + RF-DETR](#external-test-and-a-license-clean-rf-detr-model) · [How it works](#how-it-works) · [What went wrong](#failure-analysis)
 
 ![Demo: uploading images and getting drone boxes back](docs/demo.gif)
 
@@ -78,6 +78,94 @@ finding of that repo.) Before shipping it I re-checked the
 drone-free test photos against every training and validation image: no shared files, and the 40 that
 hash-matched were different photos of similar plain skies. With those 40 left out (re-run on CPU), v3
 still false-alarms on 4.0% against v2's 19.2%. I ship v3.
+
+## External test and a license-clean RF-DETR model
+
+Two questions the numbers above can't answer: does the detector hold up on footage from somewhere
+else entirely, and can it be built without the AGPL? To find out, I added an outside test set and
+trained a second model on the same data with an Apache-2.0 architecture. **v3 stays the default** in
+the app, the CLI and the demo; nothing about the shipped model changed.
+
+**External test set.** Svanström et al.'s *Drone detection dataset* (Halmstad University, CC0):
+every 10th frame of its 285 visible-light videos. That gives 3,609 drone frames and 5,447 frames of
+airplanes, birds and helicopters with no drone in them (hard negatives). Different team, camera,
+country and labelling process; never used for training or for picking settings. A leakage check
+found no frame that appears in Seraphim. Details, frame counts and citation:
+[data/EXTERNAL.md](data/EXTERNAL.md).
+
+**RF-DETR Small** (Roboflow's detection transformer, Apache-2.0) was fine-tuned on exactly v3's
+training images (20,000 Seraphim + 1,890 drone-free COCO photos) at 512 px. It ran for 16 epochs
+(6.6 hours on the M5 Max GPU) until early stopping on validation mAP. Its confidence threshold, 0.45,
+was picked on the validation set (best F1), the same rule that would put v3 at 0.30; v3 is shown at
+its shipped 0.25. Every number below comes from one scoring script for both models
+([scripts/score_predictions.py](scripts/score_predictions.py)), so mAP here is pycocotools' and
+slightly lower than the Ultralytics figures above.
+
+| | **YOLO v3 (shipped)** | **RF-DETR Small** |
+|---|---|---|
+| **Seraphim test** (8,349 images): precision / recall | 95.5% / 92.8% | **97.3% / 96.4%** |
+| Recall, small drones (under 32x32 px) | 91.7% | **94.6%** |
+| mAP50 / mAP50-95 | 95.0% / 66.3% | **97.1% / 70.2%** |
+| **COCO drone-free photos** (1,050): false alarms | 4.5% | **0.7%** |
+| airplane / bird / kite | 4.3% / 7.7% / 1.4% | 0.6% / 1.1% / 0.3% |
+| **External drones** (3,692), IoU 0.5: precision / recall | 16.9% / 15.7% | 16.1% / 15.0% |
+| mAP50 / mAP50-95 | **16.6% / 4.4%** | 10.2% / 2.5% |
+| External drones, IoU 0.1 ("found it"): precision / recall | 92.9% / 86.2% | 93.6% / 86.8% |
+| Recall by distance (IoU 0.1): close / medium / distant | 96.4% / 90.2% / 66.4% | 95.3% / 90.5% / 69.3% |
+| **External hard negatives** (5,447): false alarms | **75.3%** | 78.0% |
+| airplane / bird / helicopter | **70.4%** / 69.3% / **85.1%** | 74.8% / 69.4% / 88.5% |
+| External false alarms at confidence 0.75 | **6.2%** | 29.8% |
+| Speed, CPU, PyTorch, 1 image (ms) | **24** | 74 |
+| Speed, CPU, ONNX Runtime, 1 image (ms) | **14** | 65 |
+| Speed, Apple GPU (MPS) | 5.5 ms (v2, above) | pending |
+| Input size / ONNX file | 640 px / **9.9 MB** | 512 px / 114 MB |
+| Model licence (code + weights) | AGPL-3.0 | **Apache-2.0** |
+
+Results files: [results_external/yolo_v3.json](results_external/yolo_v3.json),
+[results_rfdetr/metrics.json](results_rfdetr/metrics.json) (same as `results_external/rfdetr.json`),
+threshold choice in [results_rfdetr/val_threshold.json](results_rfdetr/val_threshold.json), speed in
+[results_rfdetr/](results_rfdetr). CPU times are medians over 200 Seraphim test images, end to end, and
+were measured while another training job was using the GPU and some CPU. Treat them as relative, not
+absolute. MPS timings for RF-DETR are still to be measured on an idle machine.
+
+What this shows:
+
+- **On data like its training data, RF-DETR is clearly better**: +3.6 points of recall at higher
+  precision, +3.9 points of mAP50-95, and false alarms on COCO drone-free photos down from 4.5% to 0.7%.
+- **On the external set, neither model is good, and RF-DETR is not better.** Both find most drones
+  (86-87% at IoU 0.1; distant drones are the weak spot at 66-69%). Both raise a false alarm on three
+  in four frames of airplanes, birds and helicopters, so far from the 1-5% on COCO photos. RF-DETR is
+  slightly worse there (78.0% vs 75.3%) and much more confident about its mistakes: at confidence
+  0.75 it still fires on 29.8% of those frames, v3 on 6.2%. My reading: COCO's birds and planes mostly
+  fill more of the frame, while the external ones are small specks against open sky, which is exactly
+  what a far-away drone looks like. Telling them apart at that size needs training data like it. The low IoU 0.5 scores
+  are mostly a labelling difference: the external boxes have a wide margin and both models draw
+  tight boxes (see [data/EXTERNAL.md](data/EXTERNAL.md)).
+- **RF-DETR is 3-5x slower on CPU and its ONNX file is 11x larger**, which matters for the
+  in-browser demo.
+
+![External failures: v3 left, RF-DETR right, same frames](results_external/failures.jpg)
+
+Random examples (fixed seed, not cherry-picked) of each external failure type: an airliner, a bird and
+a helicopter flagged as drones, and a distant drone (green label box) that neither model finds. YOLO v3
+on the left, RF-DETR on the right. Frames: Svanström dataset, CC0.
+
+### Why license-clean
+
+YOLO26 and the Ultralytics library are AGPL-3.0. Anyone who ships a product or service built on them
+must publish their whole source code under the AGPL, or buy an Ultralytics enterprise licence. RF-DETR's
+Nano, Small, Medium and Large models and its library are Apache-2.0, which allows closed-source,
+commercial and defence use. The RF-DETR path here ([dronedet/rfdetr_*.py](dronedet), its own
+environment in [requirements-rfdetr.txt](requirements-rfdetr.txt)) imports no Ultralytics code. The
+other RF-DETR sizes (Atto through 2XLarge) are under Roboflow's separate, non-open licence and are not
+used.
+
+**Data caveat:** the model *code and weights licence* is clean, but the training *data* still matters.
+Seraphim is CC BY 4.0 (fine with attribution). 1,283 of the 1,890 COCO drone-free training photos are
+Flickr images under non-commercial licences (CC BY-NC, BY-NC-SA, BY-NC-ND). Whether training on NC
+images restricts the resulting weights is legally unsettled. For a model meant for commercial or defence
+use, retrain with only the commercially usable COCO photos (CC BY, CC BY-SA, no known copyright, US
+government; `license` 4, 5, 7, 8 in the manifest) or another permissive source of hard negatives.
 
 ## Failure analysis
 
@@ -162,7 +250,7 @@ pip install -r requirements-dev.txt
 
 python app.py                     # Python demo, at http://127.0.0.1:7860
 python scripts/build_web.py && python -m http.server -d web 8000   # browser demo, needs requirements-export.txt
-python -m pytest                  # 39 tests, including a 1-epoch training run on fake data
+python -m pytest                  # 44 tests, including a 1-epoch training run on fake data
 node --test "web/tests_js/*.test.mjs"   # browser-demo helpers
 
 # Reproduce v1 (about 9 GB of data; about 3 hours on an M5 Max)
@@ -185,6 +273,20 @@ python -m dronedet.train --model models/drone-yolo26n-v2.pt --data data/subset_v
     --epochs 10 --name drone-v3 --out models/drone-yolo26n-v3.pt
 python -m dronedet.evaluate --weights models/drone-yolo26n-v3.pt --data data/subset_v2/data.yaml --out results_v3
 
+# External test set (data/EXTERNAL.md) and v3 scored on it
+python scripts/prepare_external.py --raw <unzipped dataset>/Data --out data/external_svanstrom
+python scripts/check_external_leakage.py --min-correlation 0.8 \
+    --train data/subset_v2/train/images data/subset_v2/val/images data/raw/train/images data/raw/test/images
+python scripts/predict_yolo.py --images data/external_svanstrom/images --out results_external/preds/yolo_v3_external.json
+python scripts/score_predictions.py --name yolo_v3 --threshold 0.25 \
+    --external results_external/preds/yolo_v3_external.json --out results_external/yolo_v3.json
+
+# License-clean RF-DETR Small (separate environment, no Ultralytics; about 6.6 hours on an M5 Max)
+python3 -m venv .venv-rfdetr && .venv-rfdetr/bin/pip install -r requirements-rfdetr.txt
+.venv-rfdetr/bin/python -m dronedet.rfdetr_data          # v3's data in COCO layout
+.venv-rfdetr/bin/python -m dronedet.rfdetr_train --size small --epochs 20 --patience 4
+sh scripts/eval_rfdetr.sh models/drone-rfdetr-small.pth small   # all test sets + ONNX, on CPU
+
 # Export + speed benchmark
 pip install -r requirements-export.txt
 python -m dronedet.benchmark --weights models/drone-yolo26n-v2.pt --out results_v2
@@ -202,8 +304,10 @@ dronedet/metrics.py     precision / recall / size buckets in plain Python, fully
 dronedet/dedup.py       perceptual-hash near-duplicate finder
 dronedet/benchmark.py   ONNX / Core ML export + speed and accuracy per format
 dronedet/detect.py      inference + drawing, shared by the app and evaluation
+dronedet/scoring.py     model-agnostic scoring of saved detections (both models)
+dronedet/rfdetr_*.py    RF-DETR data conversion, training, inference/ONNX (Apache-2.0, no Ultralytics)
 web/                    in-browser demo (ONNX Runtime Web), deployed as a static Space
-scripts/                web build, Hugging Face deploy, demo GIF recorders
+scripts/                web build, HF deploy, GIF recorders, external test set, scoring, speed
 tests/                  pytest suite, runs in CI (GitHub Actions)
 ```
 
@@ -218,6 +322,9 @@ tests/                  pytest suite, runs in CI (GitHub Actions)
   [results_v2/examples/negatives/CREDITS.md](results_v2/examples/negatives/CREDITS.md).
 - Example and gallery images of drones come from the Seraphim dataset's test split (CC BY 4.0); some carry
   the watermarks of their original sources.
+- External test set: *Drone detection dataset* by Fredrik Svanström, Cristofer Englund and Fernando
+  Alonso-Fernandez, Halmstad University (2020), CC0-1.0. See [data/EXTERNAL.md](data/EXTERNAL.md).
+- RF-DETR: [Roboflow RF-DETR](https://github.com/roboflow/rf-detr), Apache-2.0 (Small model and library).
 - Model: [Ultralytics YOLO26](https://docs.ultralytics.com/), AGPL-3.0. This project is therefore
   also AGPL-3.0. See [LICENSE](LICENSE).
 - Scope: detection only, on public data.

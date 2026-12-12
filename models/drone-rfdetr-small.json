@@ -1,0 +1,15 @@
+{
+  "architecture": "RF-DETR small",
+  "licence": "Apache-2.0",
+  "data": "data/rfdetr_v2",
+  "epochs_requested": 20,
+  "resolution": 512,
+  "batch": 8,
+  "grad_accum": 2,
+  "lr": 0.0001,
+  "early_stopping_patience": 4,
+  "device": "mps",
+  "seed": 0,
+  "train_minutes": 397.1,
+  "run_dir": "runs/rfdetr/small-512"
+}

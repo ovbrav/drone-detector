@@ -74,7 +74,8 @@ Seraphim images were padded to 640x640, so each frame is also compared after pad
   external frames (correlation >= 0.997), and 36 of 50 frames from 10 frames later in the same clip.
 - **Result: 0 of 9,056 external frames match any Seraphim image** at a correlation bar of 0.8. The
   highest correlation among all stage 1 candidates is 0.75: a helicopter frame against a fixed-wing
-  drone photo, visibly different (`results_external/leakage_pairs_closest.jpg`).
+  drone photo, visibly different (`results_external/leakage_pairs_closest.jpg`). The right-hand images
+  in both pair sheets are Seraphim training images (CC BY 4.0).
 
 ## How to rebuild
 
