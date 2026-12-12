@@ -1,0 +1,7 @@
+{
+  "images": 200,
+  "pytorch_cpu_ms": 74.2,
+  "resolution": 512,
+  "onnx_cpu_ms": 64.7,
+  "onnx_mb": 114.2
+}
