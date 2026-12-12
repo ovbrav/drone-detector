@@ -2,7 +2,8 @@ __pycache__/
 *.pyc
 .venv/
 venv/
-data/
+data/*
+!data/EXTERNAL.md
 runs/
 results/ultralytics/
 *.pt
@@ -18,3 +19,8 @@ web/examples/
 web/metrics.js
 *.onnx
 *.mlpackage/
+.venv-*/
+logs_external/
+results_external/preds/
+results_rfdetr/preds/
+models/*.pth
