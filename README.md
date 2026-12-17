@@ -9,6 +9,8 @@ drones, and retrained it to fix that.
 
 ![Demo: uploading images and getting drone boxes back](docs/demo.gif)
 
+<sub>Recorded with the earlier v2 model and the first version of the demo page, so its on-screen numbers (19% false alarms) are v2's. The live demo now runs v3 in the browser; current numbers are in the table below.</sub>
+
 ## Results at a glance
 
 | | v1: drones only | v2: + drone-free photos | **v3: v2 trained longer (shipped)** |
@@ -117,7 +119,7 @@ slightly lower than the Ultralytics figures above.
 | External false alarms at confidence 0.75 | **6.2%** | 29.8% |
 | Speed, CPU, PyTorch, 1 image (ms) | **24** | 74 |
 | Speed, CPU, ONNX Runtime, 1 image (ms) | **14** | 65 |
-| Speed, Apple GPU (MPS) | 5.5 ms (v2, above) | pending |
+| Speed, Apple GPU (MPS) | 5.5 ms (v2, above) | not measured |
 | Input size / ONNX file | 640 px / **9.9 MB** | 512 px / 114 MB |
 | Model licence (code + weights) | AGPL-3.0 | **Apache-2.0** |
 
@@ -126,7 +128,7 @@ Results files: [results_external/yolo_v3.json](results_external/yolo_v3.json),
 threshold choice in [results_rfdetr/val_threshold.json](results_rfdetr/val_threshold.json), speed in
 [results_rfdetr/](results_rfdetr). CPU times are medians over 200 Seraphim test images, end to end, and
 were measured while another training job was using the GPU and some CPU. Treat them as relative, not
-absolute. MPS timings for RF-DETR are still to be measured on an idle machine.
+absolute. RF-DETR was not timed on the Apple GPU.
 
 What this shows:
 
