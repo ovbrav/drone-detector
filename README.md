@@ -22,6 +22,10 @@ drones, and retrained it to fix that.
 | **False alarms on 1,050 drone-free photos** (birds, planes, kites) | **68.7%** | **18.8%** | **4.5%** |
 | False alarms at confidence 0.5 | 47.1% | 8.9% | 2.3% |
 
+**On outside footage the false-alarm rate is far worse.** On video from another team, v3 raises a false alarm on 75% of
+frames showing airplanes, birds or helicopters ([external test](#external-test-and-a-license-clean-rf-detr-model)).
+The 4.5% holds only for COCO photos like the drone-free ones it was trained on.
+
 All numbers are at the app's default confidence of 0.25 unless noted, on held-out images that
 were never used for training or for picking settings. Full tables: [v1](results/metrics.md) · [v2](results_v2/metrics.md) · [v3](results_v3/metrics.md).
 
@@ -178,19 +182,20 @@ each kind of error ([v2 examples](results_v2/examples), [v3 examples](results_v3
 ([credits](results_v2/examples/negatives/CREDITS.md)); the rest are from the Seraphim dataset (CC BY 4.0).
 
 - **Tiny drones get missed.** A drone a few pixels wide over a busy background is the hardest case. Recall
-  drops from 91.5% for large drones to 89.9% for small ones.
-- **Airliners seen from below are the worst false alarm** (31% of airplane photos still trigger it).
-  That makes sense: the dataset includes fixed-wing military UAVs, which look like small planes.
+  drops from 94.0% for large drones to 91.7% for small ones (v3).
+- **Airliners seen from below are the worst false alarm** in the example gallery. With v2, 31% of airplane photos
+  triggered it; with v3, 4.3% of COCO airplane photos do, but 70% of airplane frames in the external test.
+  The likely reason: the dataset includes fixed-wing military UAVs, which look like small planes.
   The fixed-wing UAV the model missed up close (top middle) may be the flip side: teaching it
   "planes are not drones" probably costs some fixed-wing drone recall. That's my hypothesis; I
   haven't measured it, because the dataset doesn't label drone types.
 - **Some "errors" are label problems.** In the bottom middle, the human label box sits below the drone,
   so the model's correct box is scored as a false alarm *and* a miss. In the bottom right, both boxes
   cover the drone, but they overlap less than 50%, so it doesn't count. This is also why mAP50-95
-  (67.5%) is much lower than mAP50 (96.0%): the model finds drones, but box tightness varies, partly
+  (67.3%) is much lower than mAP50 (95.8%): the model finds drones, but box tightness varies, partly
   because the labels vary.
 - **Turning the threshold up helps false alarms most.** From 0.25 to 0.5, false alarms on drone-free
-  photos fall from 18.8% to 8.9%, while recall falls from 90.1% to 82.3%.
+  photos fall from 4.5% to 2.3%, while recall falls from 92.8% to 87.9% (v3).
 - **There's no NMS threshold to tune.** YOLO26 is "NMS-free": it predicts one box per object directly,
   instead of predicting many overlapping boxes and then filtering them with non-maximum suppression.
 
@@ -206,8 +211,8 @@ results are not inflated by leakage.
 ### Honest limits
 
 - Daytime, visible-light images only. No night, thermal or radar data.
-- The false-alarm test covers birds, planes and kites, not every possible look-alike.
-- 19% false alarms at the default setting is still too many for real use. This is a demo, not a safety system.
+- Small, distant airplanes, birds and helicopters against open sky still fool it most of the time (75% false alarms on
+  the external test). That is too many for real use. This is a demo, not a safety system.
 
 ## How it works
 
