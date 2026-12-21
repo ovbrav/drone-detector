@@ -256,7 +256,7 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
 
 python app.py                     # Python demo, at http://127.0.0.1:7860
-python scripts/build_web.py && python -m http.server -d web 8000   # browser demo, needs requirements-export.txt
+pip install -r requirements-export.txt && python scripts/build_web.py && python -m http.server -d web 8000   # browser demo
 python -m pytest                  # 44 tests, including a 1-epoch training run on fake data
 node --test "web/tests_js/*.test.mjs"   # browser-demo helpers
 
